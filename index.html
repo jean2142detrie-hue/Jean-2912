@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asiste 24/7 - Gestión</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #000;
+            color: white;
+        }
+        header {
+            background: #111;
+            padding: 20px;
+            text-align: center;
+            font-size: 32px;
+            font-weight: bold;
+            color: #ff7a00;
+            border-bottom: 2px solid #ff7a00;
+        }
+        .container {
+            padding: 20px;
+            max-width: 600px;
+            margin: auto;
+        }
+        .card {
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        h2 { color: #ff7a00; margin-top: 0; }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            border: 1px solid #333;
+            border-radius: 10px;
+            background: #111;
+            color: white;
+            box-sizing: border-box;
+        }
+        input:focus, select:focus {
+            border-color: #ff7a00;
+            outline: none;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            background: #ff7a00;
+            color: black;
+            font-weight: bold;
+            margin-top: 15px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        button:hover { background: #e66e00; }
+        .cliente, .factura {
+            background: #111;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 10px;
+            border-left: 4px solid #ff7a00;
+        }
+        .btn-eliminar {
+            background: #cc0000;
+            color: white;
+            padding: 5px 10px;
+            font-size: 12px;
+            width: auto;
+            margin-top: 10px;
+        }
+        .total {
+            color: #ff7a00;
+            font-size: 22px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<header> Asiste 24/7 </header>
+
+<div class="container">
+    <!-- Registro de Clientes -->
+    <div class="card">
+        <h2>Nuevo Cliente</h2>
+        <input type="text" id="nombre" placeholder="Nombre completo">
+        <input type="text" id="telefono" placeholder="Teléfono">
+        <input type="text" id="correo" placeholder="Correo electrónico">
+        <button onclick="guardarCliente()">Guardar Cliente</button>
+    </div>
+
+    <div class="card">
+        <h2>Clientes Registrados</h2>
+        <div id="listaClientes"></div>
+    </div>
+
+    <!-- Creación de Facturas -->
+    <div class="card">
+        <h2>Nueva Factura</h2>
+        <select id="clienteFactura">
+            <option value="">Selecciona un cliente...</option>
+        </select>
+        <input type="text" id="producto" placeholder="Producto o servicio">
+        <input type="number" id="precio" placeholder="Precio unitario">
+        <input type="number" id="cantidad" placeholder="Cantidad">
+        <button onclick="crearFactura()">Generar Factura</button>
+    </div>
+
+    <div class="card">
+        <h2>Historial de Facturas</h2>
+        <div id="listaFacturas"></div>
+        <button onclick="limpiarTodo()" style="background: #333; color: #ff4444; margin-top: 20px;">Borrar Todos los Datos</button>
+    </div>
+</div>
+
+<script>
+    let clientes = JSON.parse(localStorage.getItem('clientes')) || [];
+    let facturas = JSON.parse(localStorage.getItem('facturas')) || [];
+
+    function guardarCliente() {
+        const nombre = document.getElementById('nombre').value;
+        const telefono = document.getElementById('telefono').value;
+        const correo = document.getElementById('correo').value;
+
+        if(!nombre) return alert('Ingresa el nombre del cliente');
+
+        clientes.push({nombre, telefono, correo});
+        actualizarStorage();
+        
+        document.getElementById('nombre').value = '';
+        document.getElementById('telefono').value = '';
+        document.getElementById('correo').value = '';
+        
+        render();
+    }
+
+    function eliminarCliente(index) {
+        if(confirm("¿Eliminar cliente?")) {
+            clientes.splice(index, 1);
+            actualizarStorage();
+            render();
+        }
+    }
+
+    function crearFactura() {
+        const cliente = document.getElementById('clienteFactura').value;
+        const producto = document.getElementById('producto').value;
+        const precio = parseFloat(document.getElementById('precio').value);
+        const cantidad = parseInt(document.getElementById('cantidad').value);
+
+        if(!cliente || !producto || isNaN(precio)) return alert('Completa los datos de la factura');
+
+        const total = precio * cantidad;
+
+        facturas.push({cliente, producto, precio, cantidad, total, fecha: new Date().toLocaleDateString()});
+        actualizarStorage();
+
+        document.getElementById('producto').value = '';
+        document.getElementById('precio').value = '';
+        document.getElementById('cantidad').value = '';
+        
+        render();
+    }
+
+    function actualizarStorage() {
+        localStorage.setItem('clientes', JSON.stringify(clientes));
+        localStorage.setItem('facturas', JSON.stringify(facturas));
+    }
+
+    function render() {
+        // Render Clientes y Selector
+        const listaClientes = document.getElementById('listaClientes');
+        const selectFactura = document.getElementById('clienteFactura');
+        
+        listaClientes.innerHTML = '';
+        selectFactura.innerHTML = '<option value="">Selecciona un cliente...</option>';
+
+        clientes.forEach((c, i) => {
+            listaClientes.innerHTML += `
+                <div class="cliente">
+                    <strong>${c.nombre}</strong><br>
+                    <small>${c.telefono} | ${c.correo}</small><br>
+                    <button class="btn-eliminar" onclick="eliminarCliente(${i})">Eliminar</button>
+                </div>`;
+            
+            const opt = document.createElement('option');
+            opt.value = c.nombre;
+            opt.textContent = c.nombre;
+            selectFactura.appendChild(opt);
+        });
+
+        // Render Facturas
+        const listaFacturas = document.getElementById('listaFacturas');
+        listaFacturas.innerHTML = '';
+
+        facturas.forEach((f) => {
+            listaFacturas.innerHTML += `
+                <div class="factura">
+                    <small>${f.fecha}</small><br>
+                    <strong>Cliente:</strong> ${f.cliente}<br>
+                    <strong>Concepto:</strong> ${f.producto} (x${f.cantidad})<br>
+                    <div class="total">$${f.total.toLocaleString()}</div>
+                </div>`;
+        });
+    }
+
+    function limpiarTodo() {
+        if(confirm("¿ESTÁS SEGURO? Se borrarán todos los clientes y facturas.")) {
+            localStorage.clear();
+            location.reload();
+        }
+    }
+
+    // Carga inicial
+    render();
+</script>
+
+</body>
+</html>
